@@ -1,7 +1,9 @@
 package com.kylo.ecommerce.app;
 
 import com.kylo.ecommerce.coordinator.InsufficientStockException;
+import com.kylo.ecommerce.coordinator.InProcessNodeClient;
 import com.kylo.ecommerce.coordinator.NodeClient;
+import com.kylo.ecommerce.coordinator.WarehouseTransport;
 import com.kylo.ecommerce.coordinator.OrderAbortedException;
 import com.kylo.ecommerce.coordinator.OrderCoordinator;
 import com.kylo.ecommerce.model.Money;
@@ -24,6 +26,10 @@ import java.util.Scanner;
  * <pre>
  *   java -cp out com.kylo.ecommerce.app.Main            interactive menu
  *   java -cp out com.kylo.ecommerce.app.Main --demo     scripted demo, then exit
+ *   java -cp out com.kylo.ecommerce.app.Main --in-process
+ *                                                       nodes in this JVM
+ *                                                       instead of sockets
+ *                                                       (combine with --demo)
  *   java -cp out com.kylo.ecommerce.app.Main --nodes host:port,host:port,...
  *                                                       connect to warehouse
  *                                                       nodes started separately
@@ -37,17 +43,22 @@ public class Main {
 
     public static void main(String[] args) throws IOException {
         boolean demo = false;
-        List<NodeClient> endpoints = null;
+        List<WarehouseTransport> endpoints = null;
+        boolean inProcess = false;
         for (int i = 0; i < args.length; i++) {
             if (args[i].equals("--demo")) {
                 demo = true;
+            } else if (args[i].equals("--in-process")) {
+                inProcess = true;
             } else if (args[i].equals("--nodes") && i + 1 < args.length) {
                 endpoints = parseEndpoints(args[++i]);
             }
         }
 
         List<WarehouseNodeServer> localServers = new ArrayList<>();
-        if (endpoints == null) {
+        if (endpoints == null && inProcess) {
+            endpoints = startInProcessNodes();
+        } else if (endpoints == null) {
             endpoints = startLocalNodes(localServers);
         }
 
@@ -66,10 +77,10 @@ public class Main {
         }
     }
 
-    private static List<NodeClient> startLocalNodes(List<WarehouseNodeServer> servers)
+    private static List<WarehouseTransport> startLocalNodes(List<WarehouseNodeServer> servers)
             throws IOException {
         String[] warehouseIds = {SeedData.KAMPALA, SeedData.NAIROBI, SeedData.DAR_ES_SALAAM};
-        List<NodeClient> endpoints = new ArrayList<>();
+        List<WarehouseTransport> endpoints = new ArrayList<>();
         for (int i = 0; i < warehouseIds.length; i++) {
             WarehouseNodeServer server =
                     new WarehouseNodeServer(new WarehouseNode(warehouseIds[i]), 9101 + i);
@@ -82,8 +93,19 @@ public class Main {
         return endpoints;
     }
 
-    private static List<NodeClient> parseEndpoints(String csv) {
-        List<NodeClient> endpoints = new ArrayList<>();
+    private static List<WarehouseTransport> startInProcessNodes() {
+        String[] warehouseIds = {SeedData.KAMPALA, SeedData.NAIROBI, SeedData.DAR_ES_SALAAM};
+        List<WarehouseTransport> endpoints = new ArrayList<>();
+        for (String warehouseId : warehouseIds) {
+            endpoints.add(new InProcessNodeClient(new WarehouseNode(warehouseId)));
+            System.out.println("Started " + warehouseId + " ("
+                    + SeedData.locationOf(warehouseId) + ") in-process");
+        }
+        return endpoints;
+    }
+
+    private static List<WarehouseTransport> parseEndpoints(String csv) {
+        List<WarehouseTransport> endpoints = new ArrayList<>();
         for (String part : csv.split(",")) {
             String[] hostPort = part.trim().split(":");
             endpoints.add(new NodeClient(hostPort[0], Integer.parseInt(hostPort[1])));

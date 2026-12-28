@@ -42,10 +42,10 @@ public class OrderCoordinator {
                                int totalAvailable, Map<String, Integer> byWarehouse) {
     }
 
-    private final List<NodeClient> nodes;
-    private final Map<NodeClient, String> warehouseIds = new LinkedHashMap<>();
+    private final List<WarehouseTransport> nodes;
+    private final Map<WarehouseTransport, String> warehouseIds = new LinkedHashMap<>();
 
-    public OrderCoordinator(List<NodeClient> nodes) {
+    public OrderCoordinator(List<WarehouseTransport> nodes) {
         if (nodes.isEmpty()) {
             throw new IllegalArgumentException("at least one warehouse node is required");
         }
@@ -55,7 +55,7 @@ public class OrderCoordinator {
     /** Pings every node and remembers which warehouse each endpoint is. */
     public Map<String, String> discoverWarehouses() throws IOException {
         Map<String, String> found = new LinkedHashMap<>();
-        for (NodeClient node : nodes) {
+        for (WarehouseTransport node : nodes) {
             String[] parts = node.ping().split("\\|", -1);
             warehouseIds.put(node, parts[0]);
             found.put(parts[0], parts[1]);
@@ -69,9 +69,9 @@ public class OrderCoordinator {
      * GROUP BY product_id with SUM(quantity)).
      */
     public List<CatalogEntry> listCatalog() throws IOException {
-        Map<NodeClient, List<StockSnapshot>> partials = scatter(node -> node.listStock());
+        Map<WarehouseTransport, List<StockSnapshot>> partials = scatter(node -> node.listStock());
         Map<String, CatalogEntry> merged = new LinkedHashMap<>();
-        for (Map.Entry<NodeClient, List<StockSnapshot>> entry : partials.entrySet()) {
+        for (Map.Entry<WarehouseTransport, List<StockSnapshot>> entry : partials.entrySet()) {
             String warehouseId = warehouseIdOf(entry.getKey());
             for (StockSnapshot s : entry.getValue()) {
                 merged.merge(s.productId(),
@@ -116,7 +116,7 @@ public class OrderCoordinator {
         Map<String, List<StockSnapshot>> stockByProduct = new LinkedHashMap<>();
         Map<String, StockSnapshot> productInfo = new LinkedHashMap<>();
         for (String productId : wanted.keySet()) {
-            Map<NodeClient, StockSnapshot> partials =
+            Map<WarehouseTransport, StockSnapshot> partials =
                     scatter(node -> node.query(productId));
             List<StockSnapshot> snapshots = new ArrayList<>(partials.values());
             stockByProduct.put(productId, snapshots);
@@ -161,11 +161,11 @@ public class OrderCoordinator {
         }
 
         String transactionId = "TX-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        List<NodeClient> preparedNodes = new ArrayList<>();
+        List<WarehouseTransport> preparedNodes = new ArrayList<>();
 
         // ---- 2PC Phase 1: PREPARE (vote). Any NO / failure aborts all.
         for (Map.Entry<String, List<OrderItem>> entry : itemsByWarehouse.entrySet()) {
-            NodeClient node = nodeForWarehouse(entry.getKey());
+            WarehouseTransport node = nodeForWarehouse(entry.getKey());
             try {
                 String noReason = node.prepare(transactionId, entry.getValue());
                 if (noReason != null) {
@@ -185,7 +185,7 @@ public class OrderCoordinator {
         // ---- 2PC Phase 2: all voted YES, so the decision is COMMIT.
         // The decision is final: a node that misses COMMIT is retried,
         // because it has already promised (by voting YES) that it can commit.
-        for (NodeClient node : preparedNodes) {
+        for (WarehouseTransport node : preparedNodes) {
             commitWithRetry(node, transactionId);
         }
 
@@ -205,11 +205,11 @@ public class OrderCoordinator {
     }
 
     /** Sends one sub-query to all nodes in parallel and gathers the answers. */
-    private <T> Map<NodeClient, T> scatter(NodeQuery<T> query) throws IOException {
+    private <T> Map<WarehouseTransport, T> scatter(NodeQuery<T> query) throws IOException {
         ExecutorService pool = Executors.newFixedThreadPool(nodes.size());
         try {
-            Map<NodeClient, CompletableFuture<T>> futures = new LinkedHashMap<>();
-            for (NodeClient node : nodes) {
+            Map<WarehouseTransport, CompletableFuture<T>> futures = new LinkedHashMap<>();
+            for (WarehouseTransport node : nodes) {
                 futures.put(node, CompletableFuture.supplyAsync(() -> {
                     try {
                         return query.run(node);
@@ -218,8 +218,8 @@ public class OrderCoordinator {
                     }
                 }, pool));
             }
-            Map<NodeClient, T> results = new LinkedHashMap<>();
-            for (Map.Entry<NodeClient, CompletableFuture<T>> entry : futures.entrySet()) {
+            Map<WarehouseTransport, T> results = new LinkedHashMap<>();
+            for (Map.Entry<WarehouseTransport, CompletableFuture<T>> entry : futures.entrySet()) {
                 try {
                     results.put(entry.getKey(), entry.getValue().join());
                 } catch (RuntimeException e) {
@@ -234,8 +234,8 @@ public class OrderCoordinator {
         }
     }
 
-    private void abortAll(String transactionId, List<NodeClient> preparedNodes) {
-        for (NodeClient node : preparedNodes) {
+    private void abortAll(String transactionId, List<WarehouseTransport> preparedNodes) {
+        for (WarehouseTransport node : preparedNodes) {
             try {
                 node.abort(transactionId);
             } catch (IOException ignored) {
@@ -245,7 +245,7 @@ public class OrderCoordinator {
         }
     }
 
-    private void commitWithRetry(NodeClient node, String transactionId) throws IOException {
+    private void commitWithRetry(WarehouseTransport node, String transactionId) throws IOException {
         IOException lastFailure = null;
         for (int attempt = 1; attempt <= 3; attempt++) {
             try {
@@ -265,7 +265,7 @@ public class OrderCoordinator {
                 lastFailure);
     }
 
-    private String warehouseIdOf(NodeClient node) throws IOException {
+    private String warehouseIdOf(WarehouseTransport node) throws IOException {
         String id = warehouseIds.get(node);
         if (id == null) {
             discoverWarehouses();
@@ -274,8 +274,8 @@ public class OrderCoordinator {
         return id;
     }
 
-    private NodeClient nodeForWarehouse(String warehouseId) throws IOException {
-        for (NodeClient node : nodes) {
+    private WarehouseTransport nodeForWarehouse(String warehouseId) throws IOException {
+        for (WarehouseTransport node : nodes) {
             if (warehouseId.equals(warehouseIdOf(node))) {
                 return node;
             }
@@ -285,7 +285,7 @@ public class OrderCoordinator {
 
     @FunctionalInterface
     private interface NodeQuery<T> {
-        T run(NodeClient node) throws IOException;
+        T run(WarehouseTransport node) throws IOException;
     }
 
     private static final class NodeQueryException extends RuntimeException {

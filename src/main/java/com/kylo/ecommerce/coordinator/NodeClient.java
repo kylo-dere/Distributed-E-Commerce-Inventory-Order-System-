@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /** Client stub the coordinator uses to talk to one warehouse node. */
-public class NodeClient {
+public class NodeClient implements WarehouseTransport {
 
     private static final int TIMEOUT_MS = 5_000;
 
@@ -35,6 +35,10 @@ public class NodeClient {
     public String ping() throws IOException {
         String response = request("PING");
         String[] parts = response.split("\\|", -1);
+        if (parts.length != 3 || !parts[0].equals("OK")) {
+            throw new IOException("unexpected response from node at "
+                    + endpoint() + ": " + response);
+        }
         return parts[1] + "|" + parts[2];
     }
 
