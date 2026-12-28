@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Distributed E-Commerce Inventory &amp; Order System</title>
+<style>
+  :root {
+    --green: #078930;
+    --green-dark: #056b24;
+    --gold: #fcdd09;
+    --red: #da121a;
+    --ink: #1c2430;
+    --muted: #5b6b7c;
+    --card: #ffffff;
+    --bg: #f2f5f3;
+    --border: #dde5df;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    background: linear-gradient(120deg, var(--green-dark), var(--green));
+    color: #fff;
+    padding: 28px 20px 22px;
+    border-bottom: 5px solid var(--gold);
+  }
+  header .wrap { max-width: 1020px; margin: 0 auto; }
+  header h1 { margin: 0 0 6px; font-size: 26px; }
+  header p { margin: 0; opacity: .92; font-size: 14px; }
+  main { max-width: 1020px; margin: 0 auto; padding: 20px; }
+  .warehouses {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .warehouse {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--green);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .warehouse .id { font-weight: 700; color: var(--green-dark); }
+  .warehouse .loc { font-size: 18px; font-weight: 600; margin: 2px 0; }
+  .warehouse .note { color: var(--muted); font-size: 13px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .card h2 { margin: 0 0 4px; font-size: 19px; }
+  .card .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  td.num, th.num { text-align: center; }
+  td.price { font-weight: 600; white-space: nowrap; }
+  .stock-zero { color: var(--red); font-weight: 600; }
+  input[type="number"] {
+    width: 72px; padding: 7px 8px; font-size: 14px;
+    border: 1px solid var(--border); border-radius: 7px; text-align: center;
+  }
+  .order-bar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 16px;
+  }
+  .order-bar label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  input[type="text"] {
+    padding: 10px 12px; font-size: 15px; min-width: 240px;
+    border: 1px solid var(--border); border-radius: 8px;
+  }
+  button {
+    background: var(--green); color: #fff; border: 0; cursor: pointer;
+    padding: 11px 22px; font-size: 15px; font-weight: 600; border-radius: 8px;
+  }
+  button:hover { background: var(--green-dark); }
+  button:disabled { opacity: .55; cursor: wait; }
+  button.secondary { background: #eef3f0; color: var(--ink); }
+  .message { display: none; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+  .message.error { display: block; background: #fdecec; color: #8c0d12; border: 1px solid #f3c2c4; }
+  .message.success { display: block; background: #e7f6ec; color: #0b5a26; border: 1px solid #bfe6cc; }
+  #receiptCard { display: none; }
+  #receiptText {
+    background: #101820; color: #e8f2ea; border-radius: 10px;
+    padding: 16px; overflow-x: auto; font-size: 13.5px; line-height: 1.45;
+  }
+  .alloc { font-size: 14px; margin: 4px 0; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; padding: 8px 20px 28px; }
+  @media (max-width: 640px) {
+    th.hide, td.hide { display: none; }
+    header h1 { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🇪🇹 Distributed E-Commerce Inventory &amp; Order System</h1>
+    <p>Inventory fragmented across Ethiopian warehouses · Distributed query ·
+       2-Phase Commit orders · Prices in ETB (Ethiopian birr)</p>
+  </div>
+</header>
+
+<main>
+  <section class="warehouses" id="warehouses"></section>
+
+  <div class="message" id="message"></div>
+
+  <section class="card">
+    <h2>Global catalogue</h2>
+    <p class="sub">Stock below is merged live from every warehouse fragment
+       (distributed query). Enter quantities, then place the order —
+       it is committed atomically across warehouses with 2-Phase Commit.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th class="hide">Price (ETB)</th>
+          <th class="num" id="thWh1">WH-ADD</th>
+          <th class="num" id="thWh2">WH-DIR</th>
+          <th class="num" id="thWh3">WH-HAW</th>
+          <th class="num">Total</th>
+          <th class="num">Order qty</th>
+        </tr>
+      </thead>
+      <tbody id="catalogBody">
+        <tr><td colspan="7">Loading catalogue…</td></tr>
+      </tbody>
+    </table>
+
+    <div class="order-bar">
+      <div>
+        <label for="customer">Customer name</label>
+        <input type="text" id="customer" placeholder="e.g. Abdi" autocomplete="name">
+      </div>
+      <button id="placeOrder" type="button">Place order (2PC)</button>
+      <button id="refresh" type="button" class="secondary">Refresh stock</button>
+    </div>
+  </section>
+
+  <section class="card" id="receiptCard">
+    <h2>Receipt</h2>
+    <p class="sub" id="receiptMeta"></p>
+    <div id="allocations"></div>
+    <pre id="receiptText"></pre>
+  </section>
+</main>
+
+<footer>
+  Horizontal Fragmentation (Ch. 3) · Distributed Query Processing (Ch. 4) ·
+  Distributed Transactions &amp; 2-Phase Commit (Ch. 6)
+</footer>
+
+<script>
+  let warehouses = [];
+
+  const messageEl = document.getElementById('message');
+  function showMessage(text, type) {
+    messageEl.textContent = text;
+    messageEl.className = 'message ' + type;
+  }
+  function clearMessage() {
+    messageEl.textContent = '';
+    messageEl.className = 'message';
+  }
+
+  async function loadWarehouses() {
+    const res = await fetch('/api/warehouses');
+    warehouses = await res.json();
+    document.getElementById('warehouses').innerHTML = warehouses.map(w => `
+      <div class="warehouse">
+        <div class="id">${w.id}</div>
+        <div class="loc">📍 ${w.location}</div>
+        <div class="note">Warehouse node · holds its own inventory fragment</div>
+      </div>`).join('');
+    if (warehouses.length >= 3) {
+      document.getElementById('thWh1').textContent = warehouses[0].location;
+      document.getElementById('thWh2').textContent = warehouses[1].location;
+      document.getElementById('thWh3').textContent = warehouses[2].location;
+    }
+  }
+
+  async function loadCatalog() {
+    const res = await fetch('/api/catalog');
+    const catalog = await res.json();
+    if (!res.ok) {
+      showMessage(catalog.error || 'Could not load catalogue', 'error');
+      return;
+    }
+    document.getElementById('catalogBody').innerHTML = catalog.map(p => `
+      <tr>
+        <td><strong>${p.name}</strong><br><small>${p.productId}</small></td>
+        <td class="price hide">${p.price}</td>
+        ${warehouses.map(w => {
+          const qty = p.byWarehouse[w.id] ?? 0;
+          return `<td class="num ${qty === 0 ? 'stock-zero' : ''}">${qty}</td>`;
+        }).join('')}
+        <td class="num"><strong>${p.totalAvailable}</strong></td>
+        <td class="num">
+          <input type="number" min="0" max="${p.totalAvailable}" value="0"
+                 data-product="${p.productId}" aria-label="Quantity for ${p.name}">
+        </td>
+      </tr>`).join('');
+  }
+
+  async function placeOrder() {
+    clearMessage();
+    const customer = document.getElementById('customer').value.trim();
+    const items = [...document.querySelectorAll('input[data-product]')]
+      .map(input => ({ productId: input.dataset.product, quantity: parseInt(input.value || '0', 10) }))
+      .filter(item => item.quantity > 0);
+
+    const button = document.getElementById('placeOrder');
+    button.disabled = true;
+    button.textContent = 'Running 2-Phase Commit…';
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customer, items })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showMessage('Order not placed: ' + (data.error || res.status), 'error');
+        return;
+      }
+      showMessage(`Order ${data.orderId} committed across warehouses. Total: ${data.total}`, 'success');
+      document.getElementById('receiptCard').style.display = 'block';
+      document.getElementById('receiptMeta').textContent =
+        `Order ${data.orderId} · Transaction ${data.transactionId} · Customer ${data.customer} · Total ${data.total}`;
+      document.getElementById('allocations').innerHTML = data.allocations.map(a =>
+        `<p class="alloc">📦 ${a.productId} × ${a.quantity} fulfilled from <strong>${a.location}</strong> (${a.warehouseId})</p>`
+      ).join('');
+      document.getElementById('receiptText').textContent = data.receiptText;
+      await loadCatalog();
+      document.getElementById('receiptCard').scrollIntoView({ behavior: 'smooth' });
+    } catch (err) {
+      showMessage('Could not reach the server: ' + err.message, 'error');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Place order (2PC)';
+    }
+  }
+
+  document.getElementById('placeOrder').addEventListener('click', placeOrder);
+  document.getElementById('refresh').addEventListener('click', () => { clearMessage(); loadCatalog(); });
+
+  (async () => {
+    try {
+      await loadWarehouses();
+      await loadCatalog();
+    } catch (err) {
+      showMessage('Could not load data: ' + err.message, 'error');
+    }
+  })();
+</script>
+</body>
+</html>
