@@ -2,7 +2,7 @@
 
 A Java implementation of a distributed e-commerce inventory and order
 system. Product inventory is distributed across three warehouse locations
-(**Kampala**, **Nairobi**, **Dar es Salaam**). Placing an order requires
+(**Addis Ababa**, **Dire Dawa**, **Hawassa** — all in Ethiopia). Prices are in **ETB (Ethiopian birr)**. Placing an order requires
 checking stock across the different nodes, updating inventory as one
 distributed transaction, and generating a customer receipt.
 
@@ -28,20 +28,21 @@ warehouse can run as its own process or on its own machine. There are
                     +----+------------+----+
               PREPARE/   |            |   PREPARE/
               COMMIT     |            |   COMMIT
-          +--------------+--+   +-----+-----------+   +-----------------+
-          |  WH-KLA Kampala |   |  WH-NBO Nairobi |   | WH-DAR Dar es   |
-          |  fragment:      |   |  fragment:      |   | Salaam fragment:|
-          |  Laptop x5      |   |  Laptop x3      |   |  Smartphone x4  |
-          |  Smartphone x12 |   |  Smartphone x6  |   |  Keyboard x15   |
-          |  Headphones x20 |   |  Headphones x10 |   |  Monitor x2     |
-          |  Keyboard x8    |   |  Monitor x7     |   |  Mouse x25      |
-          +-----------------+   +-----------------+   +-----------------+
+          +-------------------+  +-------------------+  +-------------------+
+          | WH-ADD            |  | WH-DIR            |  | WH-HAW            |
+          | Addis Ababa       |  | Dire Dawa         |  | Hawassa           |
+          | fragment:         |  | fragment:         |  | fragment:         |
+          |  Laptop x5        |  |  Laptop x3        |  |  Smartphone x4    |
+          |  Smartphone x12   |  |  Smartphone x6    |  |  Keyboard x15     |
+          |  Headphones x20   |  |  Headphones x10   |  |  Monitor x2       |
+          |  Keyboard x8      |  |  Monitor x7       |  |  Mouse x25        |
+          +-------------------+  +-------------------+  +-------------------+
 ```
 
 Allocation prefers the fragment with the most stock, so an order touches
 as few sites as possible; when no single warehouse can fulfil a line, it
-is split across warehouses (e.g. 6 laptops = 5 from Kampala + 1 from
-Nairobi) and all of them join the same 2PC transaction.
+is split across warehouses (e.g. 6 laptops = 5 from Addis Ababa + 1 from
+Dire Dawa) and all of them join the same 2PC transaction.
 
 ## How to run the project
 
@@ -69,8 +70,8 @@ cd Distributed-E-Commerce-Inventory-Order-System-
 
 ### Step 2 — Run the demo (quickest way to see it work)
 
-The demo starts the three warehouse nodes (Kampala, Nairobi,
-Dar es Salaam) on ports 9101–9103, prints the global catalogue
+The demo starts the three warehouse nodes (Addis Ababa, Dire Dawa,
+Hawassa) on ports 9101–9103, prints the global catalogue
 (distributed query), places an order that spans warehouses using
 2-Phase Commit, prints the receipt, then tries an oversell order that
 is rejected without changing stock.
@@ -123,7 +124,7 @@ Choose `2`, enter a customer name, then enter product IDs and
 quantities one at a time (press Enter on a blank product ID to finish).
 Product IDs: `P100` Laptop, `P101` Smartphone, `P102` Headphones,
 `P103` Keyboard, `P104` Monitor, `P105` Mouse. For example, ordering
-`P100` x6 splits the order across Kampala (5) and Nairobi (1) and
+`P100` x6 splits the order across Addis Ababa (5) and Dire Dawa (1) and
 prints a receipt showing both warehouses.
 
 > If socket connections are restricted on your machine, add
@@ -146,9 +147,9 @@ plus the coordinator connecting to them over sockets. Build first
 (`.\build.bat` / `bash build.sh`), then:
 
 ```bash
-java -cp out com.kylo.ecommerce.node.WarehouseNodeServer WH-KLA 9101   # terminal 1
-java -cp out com.kylo.ecommerce.node.WarehouseNodeServer WH-NBO 9102   # terminal 2
-java -cp out com.kylo.ecommerce.node.WarehouseNodeServer WH-DAR 9103   # terminal 3
+java -cp out com.kylo.ecommerce.node.WarehouseNodeServer WH-ADD 9101   # terminal 1
+java -cp out com.kylo.ecommerce.node.WarehouseNodeServer WH-DIR 9102   # terminal 2
+java -cp out com.kylo.ecommerce.node.WarehouseNodeServer WH-HAW 9103   # terminal 3
 java -cp out com.kylo.ecommerce.app.Main --nodes localhost:9101,localhost:9102,localhost:9103   # terminal 4
 ```
 
@@ -177,13 +178,13 @@ Transaction ID : TX-5E6F7A8B
 Customer       : Abdi
 Status         : COMMITTED (2-Phase Commit)
 --------------------------------------------------
-Laptop (P100)                x6     $5394.00
-    fulfilled from WH-KLA       x5
-    fulfilled from WH-NBO       x1
-Keyboard (P103)              x10     $450.00
-    fulfilled from WH-DAR       x10
+Laptop (P100)              x6     ETB 870,000.00
+    fulfilled from WH-ADD       x5
+    fulfilled from WH-DIR       x1
+Keyboard (P103)            x10     ETB 45,000.00
+    fulfilled from WH-HAW       x10
 --------------------------------------------------
-TOTAL                              $5844.00
+TOTAL                              ETB 915,000.00
 ==================================================
 ```
 
