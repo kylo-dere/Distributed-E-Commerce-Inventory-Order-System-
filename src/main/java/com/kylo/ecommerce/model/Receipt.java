@@ -37,7 +37,7 @@ public record Receipt(String orderId, String transactionId, String customerName,
         sb.append("Status         : COMMITTED (2-Phase Commit)\n");
         sb.append("--------------------------------------------------\n");
         for (Line line : lines) {
-            sb.append(String.format("%-28s x%-3d %10s%n",
+            sb.append(String.format("%-26s x%-3d %16s%n",
                     line.productName() + " (" + line.productId() + ")",
                     line.quantity(), Money.format(line.lineTotalCents())));
             for (Allocation a : allocations) {
@@ -48,7 +48,7 @@ public record Receipt(String orderId, String transactionId, String customerName,
             }
         }
         sb.append("--------------------------------------------------\n");
-        sb.append(String.format("%-34s %10s%n", "TOTAL", Money.format(totalCents)));
+        sb.append(String.format("%-31s %16s%n", "TOTAL", Money.format(totalCents)));
         sb.append("==================================================\n");
         sb.append("Thank you for shopping with us!\n");
         return sb.toString();

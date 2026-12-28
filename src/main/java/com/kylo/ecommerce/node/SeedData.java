@@ -34,12 +34,12 @@ public final class SeedData {
     public static final String DIRE_DAWA = "WH-DIR";
     public static final String HAWASSA = "WH-HAW";
 
-    private static final Product LAPTOP = new Product("P100", "Laptop", 89_900);
-    private static final Product PHONE = new Product("P101", "Smartphone", 49_900);
-    private static final Product HEADPHONES = new Product("P102", "Headphones", 7_900);
-    private static final Product KEYBOARD = new Product("P103", "Keyboard", 4_500);
-    private static final Product MONITOR = new Product("P104", "Monitor", 19_900);
-    private static final Product MOUSE = new Product("P105", "Mouse", 2_500);
+    private static final Product LAPTOP = new Product("P100", "Laptop", 14_500_000);  // ETB 145,000.00
+    private static final Product PHONE = new Product("P101", "Smartphone", 6_500_000);  // ETB 65,000.00
+    private static final Product HEADPHONES = new Product("P102", "Headphones", 850_000);  // ETB 8,500.00
+    private static final Product KEYBOARD = new Product("P103", "Keyboard", 450_000);  // ETB 4,500.00
+    private static final Product MONITOR = new Product("P104", "Monitor", 3_800_000);  // ETB 38,000.00
+    private static final Product MOUSE = new Product("P105", "Mouse", 250_000);  // ETB 2,500.00
 
     private SeedData() {
     }

@@ -58,8 +58,8 @@ public class SystemTest {
         check(receipt.allocations().stream()
                         .filter(a -> a.productId().equals("P100")).count() == 2,
                 "6 laptops allocated across 2 warehouses");
-        check(receipt.totalCents() == 6 * 89_900L + 10 * 4_500L,
-                "receipt total is correct");
+        check(receipt.totalCents() == 6 * 14_500_000L + 10 * 450_000L,
+                "receipt total is correct (ETB 915,000.00)");
         check(receipt.format().contains("COMMITTED"), "receipt shows COMMITTED status");
 
         var laptop = coordinator.listCatalog().stream()

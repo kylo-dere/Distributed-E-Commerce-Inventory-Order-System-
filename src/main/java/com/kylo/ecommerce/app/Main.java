@@ -196,10 +196,10 @@ public class Main {
     }
 
     private static void printCatalog(OrderCoordinator coordinator) throws IOException {
-        System.out.printf("%-6s %-14s %10s %8s   %s%n",
+        System.out.printf("%-6s %-14s %16s %8s   %s%n",
                 "ID", "Product", "Price", "Total", "By warehouse");
         for (OrderCoordinator.CatalogEntry entry : coordinator.listCatalog()) {
-            System.out.printf("%-6s %-14s %10s %8d   %s%n",
+            System.out.printf("%-6s %-14s %16s %8d   %s%n",
                     entry.productId(), entry.productName(),
                     Money.format(entry.priceCents()), entry.totalAvailable(),
                     entry.byWarehouse());
