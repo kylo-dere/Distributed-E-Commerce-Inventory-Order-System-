@@ -294,7 +294,7 @@
   <section id="warehousesSection">
     <div class="section-head">
       <h2>📦 Warehouse nodes</h2>
-      <p>Each node holds its own horizontal fragment of INVENTORY (Ch. 3).</p>
+      <p>Each node holds its own horizontal fragment of INVENTORY.</p>
     </div>
     <div class="warehouses" id="warehouses"></div>
   </section>
@@ -302,7 +302,7 @@
   <section id="catalogSection">
     <div class="section-head">
       <h2>🛍️ Global catalogue</h2>
-      <p>Merged live from all fragments (distributed query, Ch. 4). Pick quantities, then place the order.</p>
+      <p>Merged live from all fragments. Pick quantities, then place the order.</p>
     </div>
 
     <div class="layout">
@@ -321,7 +321,7 @@
       <aside class="cart">
         <h2>🧾 Your order</h2>
         <p class="sub">Placing the order runs <strong>PREPARE → COMMIT/ABORT</strong>
-           across the involved warehouses (Ch. 6).</p>
+           across the involved warehouses.</p>
         <div class="message" id="message"></div>
         <label for="customer">Customer name</label>
         <input type="text" id="customer" placeholder="e.g. Abdi" autocomplete="name">
@@ -349,8 +349,8 @@
 </main>
 
 <footer>
-  Horizontal Fragmentation (Ch. 3) · Distributed Query Processing (Ch. 4) ·
-  Distributed Transactions &amp; 2-Phase Commit (Ch. 6)<br>
+  Horizontal Fragmentation · Distributed Query Processing ·
+  Distributed Transactions &amp; 2-Phase Commit<br>
   Warehouses: Addis Ababa · Dire Dawa · Hawassa
 </footer>
 
