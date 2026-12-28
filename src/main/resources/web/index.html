@@ -121,6 +121,14 @@
   .bar i { display: block; height: 100%; border-radius: 999px;
            background: linear-gradient(90deg, var(--green), #22b45e); transition: width .5s ease; }
   .warehouse .note { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .status {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+    font-size: 12.5px; font-weight: 800; padding: 6px 11px; border-radius: 999px;
+  }
+  .status.online { background: var(--green-soft); color: var(--green-dark); }
+  .status.offline { background: #fdecec; color: #a11218; }
+  .status .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .status.online .dot { box-shadow: 0 0 0 4px rgba(7, 137, 48, .18); }
 
   /* ---------- layout: catalogue + cart ---------- */
   .layout { display: grid; grid-template-columns: 1fr 340px; gap: 18px; align-items: start; }
@@ -347,6 +355,7 @@
 <script>
   const ICONS = { P100: '💻', P101: '📱', P102: '🎧', P103: '⌨️', P104: '🖥️', P105: '🖱️' };
   let warehouses = [];
+  let health = {};   // warehouseId -> {status, responseMs, endpoint}
   let catalog = [];
   const quantities = {};   // productId -> chosen quantity (kept across refreshes)
 
@@ -376,6 +385,18 @@
     $('statWarehouses').textContent = warehouses.length;
   }
 
+  async function loadHealth() {
+    try {
+      const res = await fetch('/api/health');
+      const data = await res.json();
+      health = {};
+      for (const entry of data) health[entry.id] = entry;
+    } catch (err) {
+      health = {};
+    }
+    renderWarehouses();
+  }
+
   function renderWarehouses() {
     const totals = warehouses.map(w =>
       catalog.reduce((sum, p) => sum + (p.byWarehouse[w.id] || 0), 0));
@@ -391,6 +412,11 @@
           <div class="units"><b>${totals[i]}</b><span>units</span></div>
         </div>
         <div class="bar"><i style="width:${Math.round(totals[i] / max * 100)}%"></i></div>
+        ${health[w.id]
+          ? `<span class="status ${health[w.id].status}"><span class="dot"></span>
+               ${health[w.id].status === 'online' ? 'Online' : 'Offline'}
+               · ${health[w.id].endpoint} · ${health[w.id].responseMs} ms</span>`
+          : '<span class="status offline"><span class="dot"></span>Checking…</span>'}
         <div class="note">Warehouse node · holds its own inventory fragment</div>
       </div>`).join('');
   }
@@ -536,7 +562,7 @@
   }
 
   $('placeOrder').addEventListener('click', placeOrder);
-  $('refresh').addEventListener('click', () => { clearMessage(); loadCatalog(); });
+  $('refresh').addEventListener('click', () => { clearMessage(); loadCatalog(); loadHealth(); });
   $('search').addEventListener('input', renderCatalog);
   $('customer').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !$('placeOrder').disabled) placeOrder();
@@ -546,6 +572,7 @@
     try {
       await loadWarehouses();
       await loadCatalog();
+      await loadHealth();
     } catch (err) {
       showMessage('Could not load data: ' + err.message, 'error');
     }
