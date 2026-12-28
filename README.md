@@ -14,6 +14,93 @@ distributed transaction, and generating a customer receipt.
 | **Distributed Query Processing (Ch. 4)** | A stock/catalogue query is decomposed into one sub-query per fragment, sent to all nodes **in parallel** (scatter), and the partial answers are merged (gather) — a distributed `GROUP BY product_id` with `SUM(quantity)` (`coordinator/OrderCoordinator.java#listCatalog`). |
 | **Distributed Transactions & 2-Phase Commit (Ch. 6)** | The coordinator runs 2PC with the involved warehouses as participants: **Phase 1** `PREPARE` — each node checks its fragment, reserves the units and votes YES/NO. **Phase 2** — all YES ⇒ `COMMIT` everywhere and a receipt is issued; any NO or unreachable node ⇒ `ABORT` everywhere, releasing all reservations. The order is atomic across sites: it happens at every warehouse or at none. |
 
+### How each chapter is covered
+
+#### Chapter 3 — Horizontal Fragmentation
+
+The global relation is `INVENTORY(product_id, warehouse_id, quantity)`.
+It is split **horizontally** (by rows, not columns) using the
+`warehouse_id` attribute, so each site stores only the rows for its own
+warehouse:
+
+- `WH-ADD` (Addis Ababa) holds rows where `warehouse_id = 'WH-ADD'`
+  — e.g. Laptop ×5, Smartphone ×12, Headphones ×20, Keyboard ×8.
+- `WH-DIR` (Dire Dawa) holds rows where `warehouse_id = 'WH-DIR'`
+  — e.g. Laptop ×3, Smartphone ×6, Headphones ×10, Monitor ×7.
+- `WH-HAW` (Hawassa) holds rows where `warehouse_id = 'WH-HAW'`
+  — e.g. Smartphone ×4, Keyboard ×15, Monitor ×2, Mouse ×25.
+
+The three fragmentation rules hold: **completeness** (every inventory
+row is in some fragment), **disjointness** (no row is in two fragments —
+a unit of stock lives at exactly one warehouse), and
+**reconstruction** (the union of the three fragments is the global
+`INVENTORY` relation). No warehouse has the full picture; that is what
+makes the queries and transactions *distributed*. Implemented in
+`node/SeedData.java` (the fragments) and `node/WarehouseNode.java`
+(each node serves only its own fragment).
+
+**Demonstrate it:** the warehouse cards on the web page show different
+stock per city, and `GET /api/health` shows the three separate servers.
+
+#### Chapter 4 — Distributed Query Processing
+
+Answering "how many laptops are available?" requires data from all
+three fragments, so the coordinator processes the query in distributed
+steps (`coordinator/OrderCoordinator.java#listCatalog` and
+`#globalAvailability`):
+
+1. **Decomposition** — the global catalogue query is decomposed into
+   one sub-query per fragment (`LIST` / `QUERY|productId`).
+2. **Localization** — each sub-query runs at the warehouse that holds
+   that fragment; only the small result travels back, not the whole
+   fragment.
+3. **Parallel execution (scatter)** — the sub-queries are sent to all
+   nodes concurrently, so the query takes as long as the slowest node,
+   not the sum of all nodes.
+4. **Merge (gather)** — the partial answers are combined into the
+   global result: per-warehouse quantities plus the total, i.e. a
+   distributed `SELECT product_id, SUM(quantity) FROM INVENTORY
+   GROUP BY product_id`.
+5. **Optimization** — when allocating an order, the coordinator prefers
+   the fragment with the most stock first, so an order touches as few
+   sites as possible (6 laptops = 5 from Addis Ababa + 1 from Dire
+   Dawa, not a split across all three).
+
+**Demonstrate it:** the Global catalogue on the web page (or
+`GET /api/catalog`) shows per-warehouse stock merged into one total,
+even though no single server holds that total.
+
+#### Chapter 6 — Distributed Transactions & 2-Phase Commit (2PC)
+
+Placing an order updates inventory at **multiple sites**, so it runs as
+one distributed transaction coordinated by
+`coordinator/OrderCoordinator.java#placeOrder`, with each involved
+warehouse as a **participant**:
+
+1. **Phase 1 — PREPARE (voting):** the coordinator sends
+   `PREPARE|txId|productId:qty,...` to every involved warehouse. Each
+   node checks its own fragment: if it has the stock, it **reserves**
+   those units (they become invisible to other transactions — isolation)
+   and votes **YES**; if not, it votes **NO** and reserves nothing.
+2. **Decision:** if **all** participants vote YES, the decision is
+   COMMIT; if **any** votes NO — or a node is unreachable during
+   PREPARE — the decision is ABORT.
+3. **Phase 2 — COMMIT / ABORT:** the coordinator sends the decision to
+   every participant. `COMMIT` permanently deducts the reserved units;
+   `ABORT` releases the reservations and changes nothing.
+
+This gives **atomicity across sites**: the order is applied at every
+warehouse or at none — stock can never be deducted in Addis Ababa but
+not in Dire Dawa for the same order. The customer receipt is generated
+only after a successful COMMIT, and it lists which warehouse fulfilled
+each item.
+
+**Demonstrate it:** order 6 laptops + 10 keyboards — the receipt shows
+5 laptops from Addis Ababa, 1 from Dire Dawa and 10 keyboards from
+Hawassa, committed as one transaction. Then order more than the total
+stock (e.g. 500 smartphones): a participant votes NO, the transaction
+aborts everywhere, and stock is unchanged.
+
 Networking is plain TCP sockets with a small pipe-separated protocol
 (`PING`, `LIST`, `QUERY`, `PREPARE`, `COMMIT`, `ABORT`), so each
 warehouse can run as its own process or on its own machine. There are
