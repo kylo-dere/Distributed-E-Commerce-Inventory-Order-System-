@@ -43,41 +43,128 @@ as few sites as possible; when no single warehouse can fulfil a line, it
 is split across warehouses (e.g. 6 laptops = 5 from Kampala + 1 from
 Nairobi) and all of them join the same 2PC transaction.
 
-## How to run
+## How to run the project
 
-Requires JDK 17+ (`javac -version`).
+### Prerequisites
+
+- **JDK 17 or newer** (no other dependencies — no Maven/Gradle needed).
+  Check your version:
+
+  ```bash
+  javac -version    # should print 17 or higher, e.g. javac 21.0.1
+  ```
+
+  If `javac` is not recognized, install a JDK (e.g. Eclipse Temurin 21
+  from https://adoptium.net) and make sure its `bin` folder is on your
+  `PATH`, then open a new terminal and check again.
+- **Git**, to clone the repository (or download the ZIP from GitHub and
+  extract it).
+
+### Step 1 — Get the code
 
 ```bash
-./run-demo.sh     # scripted demo: catalogue -> cross-warehouse order
-                  # -> receipt -> oversell attempt that changes nothing
-./test.sh         # integration tests (commit, abort, insufficient stock)
+git clone https://github.com/kylo-dere/Distributed-E-Commerce-Inventory-Order-System-.git
+cd Distributed-E-Commerce-Inventory-Order-System-
 ```
 
-On Windows use `run-demo.bat` / `test.bat` / `build.bat` instead
-(if `./run-demo.sh` says permission denied on Linux/macOS, run
-`chmod +x *.sh` once, or `bash run-demo.sh`).
+### Step 2 — Run the demo (quickest way to see it work)
 
-Interactive mode (starts the three nodes on ports 9101-9103, then a menu).
-Add `--in-process` to run the nodes inside the same JVM instead of over
-sockets (e.g. `Main --demo --in-process`) — same distributed query and
-2PC logic, useful where socket connections are restricted:
+The demo starts the three warehouse nodes (Kampala, Nairobi,
+Dar es Salaam) on ports 9101–9103, prints the global catalogue
+(distributed query), places an order that spans warehouses using
+2-Phase Commit, prints the receipt, then tries an oversell order that
+is rejected without changing stock.
+
+**Windows (PowerShell or CMD):**
+
+```powershell
+.\run-demo.bat
+```
+
+**Linux / macOS:**
 
 ```bash
-./build.sh
+bash run-demo.sh
+```
+
+You should see output ending with the catalogue after the order
+(laptops drop from 8 to 2) and `Order correctly rejected: only 22
+unit(s) of P101 available...`. The receipt is also saved to
+`receipts/<order-id>.txt`.
+
+### Step 3 — Run it interactively (place your own orders)
+
+Build once, then start the app. It starts the three warehouse nodes
+itself and shows a menu:
+
+**Windows:**
+
+```powershell
+.\build.bat
 java -cp out com.kylo.ecommerce.app.Main
 ```
 
-### Run each warehouse as its own process
+**Linux / macOS:**
 
 ```bash
-./build.sh
+bash build.sh
+java -cp out com.kylo.ecommerce.app.Main
+```
+
+Then use the menu:
+
+```
+1. View global catalogue (distributed query)
+2. Place an order (2-Phase Commit)
+0. Exit
+```
+
+Choose `2`, enter a customer name, then enter product IDs and
+quantities one at a time (press Enter on a blank product ID to finish).
+Product IDs: `P100` Laptop, `P101` Smartphone, `P102` Headphones,
+`P103` Keyboard, `P104` Monitor, `P105` Mouse. For example, ordering
+`P100` x6 splits the order across Kampala (5) and Nairobi (1) and
+prints a receipt showing both warehouses.
+
+> If socket connections are restricted on your machine, add
+> `--in-process` to run the nodes inside the same JVM instead — same
+> distributed query and 2PC logic:
+> `java -cp out com.kylo.ecommerce.app.Main --demo --in-process`
+
+### Step 4 — Run the tests
+
+**Windows:** `.\test.bat` &nbsp;|&nbsp; **Linux / macOS:** `bash test.sh`
+
+Expected result: `ALL TESTS PASSED (14 checks)` — covering the merged
+catalogue, a cross-warehouse committed order, an oversell that changes
+nothing, a NO vote, and an abort releasing reserved stock.
+
+### Optional — Run each warehouse as its own process
+
+This shows the truly distributed setup: three separate node processes
+plus the coordinator connecting to them over sockets. Build first
+(`.\build.bat` / `bash build.sh`), then:
+
+```bash
 java -cp out com.kylo.ecommerce.node.WarehouseNodeServer WH-KLA 9101   # terminal 1
 java -cp out com.kylo.ecommerce.node.WarehouseNodeServer WH-NBO 9102   # terminal 2
 java -cp out com.kylo.ecommerce.node.WarehouseNodeServer WH-DAR 9103   # terminal 3
-java -cp out com.kylo.ecommerce.app.Main --nodes localhost:9101,localhost:9102,localhost:9103
+java -cp out com.kylo.ecommerce.app.Main --nodes localhost:9101,localhost:9102,localhost:9103   # terminal 4
 ```
 
-Receipts are printed and also saved to `receipts/<order-id>.txt`.
+Stop each node with `Ctrl+C` when you are done.
+
+### Troubleshooting
+
+- **`javac` / `java` not recognized** — JDK not installed or not on
+  `PATH` (see Prerequisites); open a new terminal after installing.
+- **`Address already in use` / port 9101 busy** — another copy of the
+  app or node is still running; close it, or wait a few seconds and
+  retry.
+- **`permission denied` running a `.sh` script (Linux/macOS)** — run it
+  with `bash run-demo.sh`, or `chmod +x *.sh` once.
+- **Receipts** are printed on screen and saved to
+  `receipts/<order-id>.txt` in the project folder.
 
 ## Example receipt
 
@@ -112,8 +199,8 @@ src/main/java/com/kylo/ecommerce/
                 allocation, 2PC), InsufficientStock/OrderAborted exceptions
   app/          Main (interactive menu / --demo / --nodes)
 src/test/java/com/kylo/ecommerce/
-  SystemTest    dependency-free integration tests over real sockets
-build.sh / run-demo.sh / test.sh
+  SystemTest    dependency-free integration tests (in-process transport)
+build.sh / run-demo.sh / test.sh   (and .bat equivalents for Windows)
 ```
 
 ## Design notes & limits
