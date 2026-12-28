@@ -3,5 +3,5 @@
 # places a cross-warehouse order via 2PC, prints the receipt).
 set -euo pipefail
 cd "$(dirname "$0")"
-./build.sh
+bash build.sh
 java -cp out com.kylo.ecommerce.app.Main --demo
