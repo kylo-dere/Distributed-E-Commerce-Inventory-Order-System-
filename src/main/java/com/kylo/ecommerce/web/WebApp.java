@@ -147,7 +147,8 @@ public class WebApp {
                 json.append("{\"productId\":\"").append(escape(entry.productId()))
                         .append("\",\"name\":\"").append(escape(entry.productName()))
                         .append("\",\"price\":\"").append(escape(Money.format(entry.priceCents())))
-                        .append("\",\"totalAvailable\":").append(entry.totalAvailable())
+                        .append("\",\"priceCents\":").append(entry.priceCents())
+                        .append(",\"totalAvailable\":").append(entry.totalAvailable())
                         .append(",\"byWarehouse\":{");
                 boolean firstWarehouse = true;
                 for (String warehouseId : warehouses.keySet()) {
