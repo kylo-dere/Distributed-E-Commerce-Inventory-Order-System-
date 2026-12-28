@@ -85,11 +85,12 @@ bash run-web.sh
 ```
 
 The page shows the three warehouse nodes (Addis Ababa, Dire Dawa,
-Hawassa), the global catalogue with ETB prices and stock per warehouse,
-and an order form: enter a customer name and quantities, click
+Hawassa) with their stock levels, the global catalogue as product
+cards with ETB prices and per-warehouse stock (searchable), and a live
+cart: use the + / − steppers, enter a customer name, click
 **Place order (2PC)**, and the receipt appears on the page showing
-which warehouse fulfilled each item. Stock on the page refreshes after
-every order. Stop the server with `Ctrl+C`. (Use
+which warehouse fulfilled each item (with a Print receipt button).
+Stock on the page refreshes after every order. Stop the server with `Ctrl+C`. (Use
 `run-web.bat --port 9090` / `bash run-web.sh --port 9090` if port 8080
 is busy, then open that port instead.)
 
