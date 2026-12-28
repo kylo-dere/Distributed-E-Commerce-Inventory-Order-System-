@@ -1,0 +1,89 @@
+package com.kylo.ecommerce.node;
+
+import com.kylo.ecommerce.model.Product;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Horizontal fragmentation of the global INVENTORY relation (Chapter 3).
+ *
+ * <p>The global relation is
+ * {@code INVENTORY(product_id, warehouse_id, quantity)}. It is fragmented
+ * by the predicate {@code warehouse_id = <site>}, so each warehouse node
+ * stores only its own fragment:
+ *
+ * <pre>
+ *   INVENTORY_KLA = sigma[warehouse_id='WH-KLA'](INVENTORY)  -- Kampala
+ *   INVENTORY_NBO = sigma[warehouse_id='WH-NBO'](INVENTORY)  -- Nairobi
+ *   INVENTORY_DAR = sigma[warehouse_id='WH-DAR'](INVENTORY)  -- Dar es Salaam
+ * </pre>
+ *
+ * The fragments are disjoint and their union reconstructs the global
+ * relation. The same product may appear in several fragments with
+ * different quantities, which is why checking stock for an order is a
+ * distributed query across all nodes.
+ */
+public final class SeedData {
+
+    /** One row of a fragment: a product and the quantity held at this site. */
+    public record FragmentRow(Product product, int quantity) {
+    }
+
+    public static final String KAMPALA = "WH-KLA";
+    public static final String NAIROBI = "WH-NBO";
+    public static final String DAR_ES_SALAAM = "WH-DAR";
+
+    private static final Product LAPTOP = new Product("P100", "Laptop", 89_900);
+    private static final Product PHONE = new Product("P101", "Smartphone", 49_900);
+    private static final Product HEADPHONES = new Product("P102", "Headphones", 7_900);
+    private static final Product KEYBOARD = new Product("P103", "Keyboard", 4_500);
+    private static final Product MONITOR = new Product("P104", "Monitor", 19_900);
+    private static final Product MOUSE = new Product("P105", "Mouse", 2_500);
+
+    private SeedData() {
+    }
+
+    /** Returns the inventory fragment owned by the given warehouse. */
+    public static Map<String, FragmentRow> fragmentFor(String warehouseId) {
+        Map<String, FragmentRow> fragment = new LinkedHashMap<>();
+        switch (warehouseId) {
+            case KAMPALA -> {
+                put(fragment, LAPTOP, 5);
+                put(fragment, PHONE, 12);
+                put(fragment, HEADPHONES, 20);
+                put(fragment, KEYBOARD, 8);
+            }
+            case NAIROBI -> {
+                put(fragment, LAPTOP, 3);
+                put(fragment, PHONE, 6);
+                put(fragment, HEADPHONES, 10);
+                put(fragment, MONITOR, 7);
+            }
+            case DAR_ES_SALAAM -> {
+                put(fragment, PHONE, 4);
+                put(fragment, KEYBOARD, 15);
+                put(fragment, MONITOR, 2);
+                put(fragment, MOUSE, 25);
+            }
+            default -> {
+                // Unknown warehouse: starts with an empty fragment.
+            }
+        }
+        return fragment;
+    }
+
+    /** Human-readable location for a warehouse id. */
+    public static String locationOf(String warehouseId) {
+        return switch (warehouseId) {
+            case KAMPALA -> "Kampala";
+            case NAIROBI -> "Nairobi";
+            case DAR_ES_SALAAM -> "Dar es Salaam";
+            default -> warehouseId;
+        };
+    }
+
+    private static void put(Map<String, FragmentRow> fragment, Product product, int quantity) {
+        fragment.put(product.id(), new FragmentRow(product, quantity));
+    }
+}
