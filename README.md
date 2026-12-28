@@ -94,6 +94,44 @@ Stock on the page refreshes after every order. Stop the server with `Ctrl+C`. (U
 `run-web.bat --port 9090` / `bash run-web.sh --port 9090` if port 8080
 is busy, then open that port instead.)
 
+#### Check each server
+
+There are 4 servers: the web UI on port **8080** and one warehouse
+server per city — Addis Ababa **9101**, Dire Dawa **9102**,
+Hawassa **9103**.
+
+1. **Web page** — each warehouse card at <http://localhost:8080>
+   shows a green **Online** (or red **Offline**) status with its
+   address and ping time. Click **↻ Refresh stock** to re-check.
+2. **Health URL** — open <http://localhost:8080/api/health> to ping
+   every warehouse server and see `online`/`offline` for each:
+   `[{"id":"WH-ADD","location":"Addis Ababa","endpoint":"localhost:9101","status":"online","responseMs":2}, ...]`
+3. **PowerShell port check** — `TcpTestSucceeded : True` means that
+   server is listening:
+
+   ```powershell
+   Test-NetConnection localhost -Port 8080
+   Test-NetConnection localhost -Port 9101
+   Test-NetConnection localhost -Port 9102
+   Test-NetConnection localhost -Port 9103
+   ```
+
+4. **Ping a warehouse server directly** (PowerShell; warehouse
+   servers do not speak HTTP):
+
+   ```powershell
+   function Test-Warehouse($port) {
+     $c = New-Object Net.Sockets.TcpClient('localhost', $port)
+     $s = $c.GetStream()
+     $w = New-Object IO.StreamWriter($s); $w.AutoFlush = $true
+     $r = New-Object IO.StreamReader($s)
+     $w.WriteLine('PING'); $r.ReadLine(); $c.Close()
+   }
+   Test-Warehouse 9101   # OK|WH-ADD|Addis Ababa
+   Test-Warehouse 9102   # OK|WH-DIR|Dire Dawa
+   Test-Warehouse 9103   # OK|WH-HAW|Hawassa
+   ```
+
 ### Step 3 — Run the console demo
 
 The demo starts the three warehouse nodes (Addis Ababa, Dire Dawa,
