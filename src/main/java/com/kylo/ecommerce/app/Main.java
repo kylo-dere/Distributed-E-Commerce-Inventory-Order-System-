@@ -35,8 +35,8 @@ import java.util.Scanner;
  *                                                       nodes started separately
  * </pre>
  *
- * Without {@code --nodes}, the three warehouse nodes (Kampala, Nairobi,
- * Dar es Salaam) are started in this process on ports 9101-9103, each
+ * Without {@code --nodes}, the three warehouse nodes (Addis Ababa, Dire Dawa,
+ * Hawassa) are started in this process on ports 9101-9103, each
  * still communicating over real TCP sockets.
  */
 public class Main {
@@ -79,7 +79,7 @@ public class Main {
 
     private static List<WarehouseTransport> startLocalNodes(List<WarehouseNodeServer> servers)
             throws IOException {
-        String[] warehouseIds = {SeedData.KAMPALA, SeedData.NAIROBI, SeedData.DAR_ES_SALAAM};
+        String[] warehouseIds = {SeedData.ADDIS_ABABA, SeedData.DIRE_DAWA, SeedData.HAWASSA};
         List<WarehouseTransport> endpoints = new ArrayList<>();
         for (int i = 0; i < warehouseIds.length; i++) {
             WarehouseNodeServer server =
@@ -94,7 +94,7 @@ public class Main {
     }
 
     private static List<WarehouseTransport> startInProcessNodes() {
-        String[] warehouseIds = {SeedData.KAMPALA, SeedData.NAIROBI, SeedData.DAR_ES_SALAAM};
+        String[] warehouseIds = {SeedData.ADDIS_ABABA, SeedData.DIRE_DAWA, SeedData.HAWASSA};
         List<WarehouseTransport> endpoints = new ArrayList<>();
         for (String warehouseId : warehouseIds) {
             endpoints.add(new InProcessNodeClient(new WarehouseNode(warehouseId)));
@@ -119,7 +119,7 @@ public class Main {
         printCatalog(coordinator);
 
         System.out.println("\n=== 2. Order spanning warehouses (2-Phase Commit) ===");
-        System.out.println("Ordering 6 laptops (Kampala has 5, Nairobi has 3)"
+        System.out.println("Ordering 6 laptops (Addis Ababa has 5, Dire Dawa has 3)"
                 + " and 10 keyboards...");
         try {
             Receipt receipt = coordinator.placeOrder("Abdi", List.of(

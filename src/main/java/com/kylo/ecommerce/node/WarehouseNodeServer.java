@@ -148,12 +148,12 @@ public class WarehouseNodeServer implements AutoCloseable {
     /**
      * Runs one warehouse node as its own process.
      * Usage: {@code WarehouseNodeServer <warehouseId> <port>}
-     * e.g. {@code WarehouseNodeServer WH-KLA 9101}
+     * e.g. {@code WarehouseNodeServer WH-ADD 9101}
      */
     public static void main(String[] args) throws IOException {
         if (args.length != 2) {
             System.err.println("Usage: WarehouseNodeServer <warehouseId> <port>");
-            System.err.println("Known warehouses: WH-KLA (Kampala), WH-NBO (Nairobi), WH-DAR (Dar es Salaam)");
+            System.err.println("Known warehouses: WH-ADD (Addis Ababa), WH-DIR (Dire Dawa), WH-HAW (Hawassa)");
             System.exit(1);
         }
         WarehouseNode node = new WarehouseNode(args[0]);

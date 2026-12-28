@@ -14,9 +14,9 @@ import java.util.Map;
  * stores only its own fragment:
  *
  * <pre>
- *   INVENTORY_KLA = sigma[warehouse_id='WH-KLA'](INVENTORY)  -- Kampala
- *   INVENTORY_NBO = sigma[warehouse_id='WH-NBO'](INVENTORY)  -- Nairobi
- *   INVENTORY_DAR = sigma[warehouse_id='WH-DAR'](INVENTORY)  -- Dar es Salaam
+ *   INVENTORY_ADD = sigma[warehouse_id='WH-ADD'](INVENTORY)  -- Addis Ababa
+ *   INVENTORY_DIR = sigma[warehouse_id='WH-DIR'](INVENTORY)  -- Dire Dawa
+ *   INVENTORY_HAW = sigma[warehouse_id='WH-HAW'](INVENTORY)  -- Hawassa
  * </pre>
  *
  * The fragments are disjoint and their union reconstructs the global
@@ -30,9 +30,9 @@ public final class SeedData {
     public record FragmentRow(Product product, int quantity) {
     }
 
-    public static final String KAMPALA = "WH-KLA";
-    public static final String NAIROBI = "WH-NBO";
-    public static final String DAR_ES_SALAAM = "WH-DAR";
+    public static final String ADDIS_ABABA = "WH-ADD";
+    public static final String DIRE_DAWA = "WH-DIR";
+    public static final String HAWASSA = "WH-HAW";
 
     private static final Product LAPTOP = new Product("P100", "Laptop", 89_900);
     private static final Product PHONE = new Product("P101", "Smartphone", 49_900);
@@ -48,19 +48,19 @@ public final class SeedData {
     public static Map<String, FragmentRow> fragmentFor(String warehouseId) {
         Map<String, FragmentRow> fragment = new LinkedHashMap<>();
         switch (warehouseId) {
-            case KAMPALA -> {
+            case ADDIS_ABABA -> {
                 put(fragment, LAPTOP, 5);
                 put(fragment, PHONE, 12);
                 put(fragment, HEADPHONES, 20);
                 put(fragment, KEYBOARD, 8);
             }
-            case NAIROBI -> {
+            case DIRE_DAWA -> {
                 put(fragment, LAPTOP, 3);
                 put(fragment, PHONE, 6);
                 put(fragment, HEADPHONES, 10);
                 put(fragment, MONITOR, 7);
             }
-            case DAR_ES_SALAAM -> {
+            case HAWASSA -> {
                 put(fragment, PHONE, 4);
                 put(fragment, KEYBOARD, 15);
                 put(fragment, MONITOR, 2);
@@ -76,9 +76,9 @@ public final class SeedData {
     /** Human-readable location for a warehouse id. */
     public static String locationOf(String warehouseId) {
         return switch (warehouseId) {
-            case KAMPALA -> "Kampala";
-            case NAIROBI -> "Nairobi";
-            case DAR_ES_SALAAM -> "Dar es Salaam";
+            case ADDIS_ABABA -> "Addis Ababa";
+            case DIRE_DAWA -> "Dire Dawa";
+            case HAWASSA -> "Hawassa";
             default -> warehouseId;
         };
     }
