@@ -68,7 +68,32 @@ git clone https://github.com/kylo-dere/Distributed-E-Commerce-Inventory-Order-Sy
 cd Distributed-E-Commerce-Inventory-Order-System-
 ```
 
-### Step 2 — Run the demo (quickest way to see it work)
+### Step 2 — Run the web UI (recommended)
+
+Start the web server, then open **http://localhost:8080** in your browser:
+
+**Windows (PowerShell or CMD):**
+
+```powershell
+.\run-web.bat
+```
+
+**Linux / macOS:**
+
+```bash
+bash run-web.sh
+```
+
+The page shows the three warehouse nodes (Addis Ababa, Dire Dawa,
+Hawassa), the global catalogue with ETB prices and stock per warehouse,
+and an order form: enter a customer name and quantities, click
+**Place order (2PC)**, and the receipt appears on the page showing
+which warehouse fulfilled each item. Stock on the page refreshes after
+every order. Stop the server with `Ctrl+C`. (Use
+`run-web.bat --port 9090` / `bash run-web.sh --port 9090` if port 8080
+is busy, then open that port instead.)
+
+### Step 3 — Run the console demo
 
 The demo starts the three warehouse nodes (Addis Ababa, Dire Dawa,
 Hawassa) on ports 9101–9103, prints the global catalogue
@@ -93,7 +118,7 @@ You should see output ending with the catalogue after the order
 unit(s) of P101 available...`. The receipt is also saved to
 `receipts/<order-id>.txt`.
 
-### Step 3 — Run it interactively (place your own orders)
+### Step 4 — Run it interactively in the console (place your own orders)
 
 Build once, then start the app. It starts the three warehouse nodes
 itself and shows a menu:
@@ -132,7 +157,7 @@ prints a receipt showing both warehouses.
 > distributed query and 2PC logic:
 > `java -cp out com.kylo.ecommerce.app.Main --demo --in-process`
 
-### Step 4 — Run the tests
+### Step 5 — Run the tests
 
 **Windows:** `.\test.bat` &nbsp;|&nbsp; **Linux / macOS:** `bash test.sh`
 
@@ -199,6 +224,8 @@ src/main/java/com/kylo/ecommerce/
                 InProcessNodeClient, OrderCoordinator (distributed query,
                 allocation, 2PC), InsufficientStock/OrderAborted exceptions
   app/          Main (interactive menu / --demo / --nodes)
+  web/          WebApp (built-in HTTP server + JSON API for the web UI)
+src/main/resources/web/index.html   the web UI page
 src/test/java/com/kylo/ecommerce/
   SystemTest    dependency-free integration tests (in-process transport)
 build.sh / run-demo.sh / test.sh   (and .bat equivalents for Windows)
