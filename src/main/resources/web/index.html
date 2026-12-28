@@ -251,6 +251,57 @@
   }
   footer { color: var(--muted); font-size: 13px; text-align: center; padding: 6px 20px 30px; line-height: 1.7; }
 
+
+  /* ---------- polish ---------- */
+  ::selection { background: rgba(7, 137, 48, .25); }
+  .topbar { box-shadow: 0 2px 14px rgba(4, 92, 32, .08); }
+  .section-head h2 { position: relative; padding-left: 14px; letter-spacing: -.01em; }
+  .section-head h2::before {
+    content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 5px;
+    border-radius: 99px; background: linear-gradient(180deg, var(--green), var(--gold));
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .warehouse, .product { animation: rise .45s ease both; }
+  .warehouse { border-top: 4px solid var(--green); }
+  .warehouse:nth-child(2) { border-top-color: #d9b800; animation-delay: .07s; }
+  .warehouse:nth-child(3) { border-top-color: var(--red); animation-delay: .14s; }
+  .product .icon { box-shadow: inset 0 0 0 1px rgba(7, 137, 48, .12); }
+  .product:hover .icon { transform: scale(1.07) rotate(-3deg); }
+  .product .icon { transition: transform .2s ease; }
+  .stock-note { font-size: 12px; font-weight: 800; }
+  .stock-note.low { color: #a11218; }
+  .stock-note.ok { color: var(--green-dark); }
+  .stepper { background: #f4f8f5; border: 1px solid var(--border); border-radius: 14px; padding: 6px; }
+  .stepper input { border: 0; background: transparent; }
+  .stepper button { border-radius: 10px; }
+  .search:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px rgba(7, 137, 48, .18); }
+  .cart-head { display: flex; align-items: center; gap: 10px; }
+  .cart-count {
+    background: var(--green); color: #fff; font-size: 12.5px; font-weight: 800;
+    min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px;
+    display: inline-grid; place-items: center;
+  }
+  .clear-all {
+    margin-left: auto; border: 0; background: transparent; cursor: pointer;
+    color: #a11218; font-weight: 700; font-size: 13px; padding: 6px 8px; border-radius: 8px;
+  }
+  .clear-all:hover { background: #fdecec; }
+  .clear-all:disabled { color: var(--muted); cursor: not-allowed; background: transparent; }
+  .hero-nodes {
+    position: relative; z-index: 1; margin-top: 22px;
+    display: flex; align-items: center; gap: 0; flex-wrap: wrap;
+  }
+  .hero-nodes .node {
+    background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45);
+    border-radius: 999px; padding: 8px 16px; font-weight: 800; font-size: 13.5px;
+    backdrop-filter: blur(4px);
+  }
+  .hero-nodes .link { width: 44px; height: 2px; background: repeating-linear-gradient(90deg, #fff 0 6px, transparent 6px 12px); opacity: .8; }
+  @media (max-width: 640px) { .hero-nodes .link { width: 18px; } .hero-inner { padding: 26px 22px 22px; } }
+  button:focus-visible, input:focus-visible, a:focus-visible {
+    outline: 3px solid rgba(252, 221, 9, .8); outline-offset: 2px;
+  }
+
   @media print {
     .topbar, .hero, #warehousesSection, #catalogSection, footer, .receipt-head .btn { display: none !important; }
     body { background: #fff; }
@@ -286,6 +337,11 @@
       <div class="stat"><b id="statUnits">–</b><span>Units in stock</span></div>
       <div class="stat"><b>2PC</b><span>Atomic orders</span></div>
     </div>
+    <div class="hero-nodes" aria-hidden="true">
+      <span class="node">📍 Addis Ababa</span><span class="link"></span>
+      <span class="node">📍 Dire Dawa</span><span class="link"></span>
+      <span class="node">📍 Hawassa</span>
+    </div>
   </div>
   <div class="tricolor"><i></i><i></i><i></i></div>
 </div>
@@ -319,7 +375,11 @@
       </div>
 
       <aside class="cart">
-        <h2>🧾 Your order</h2>
+        <div class="cart-head">
+          <h2>🧾 Your order</h2>
+          <span class="cart-count" id="cartCount">0</span>
+          <button type="button" class="clear-all" id="clearAll" disabled>Clear all</button>
+        </div>
         <p class="sub">Placing the order runs <strong>PREPARE → COMMIT/ABORT</strong>
            across the involved warehouses.</p>
         <div class="message" id="message"></div>
@@ -329,7 +389,7 @@
           <div class="cart-empty">No items yet — use + on a product.</div>
         </div>
         <div class="cart-total"><span>Total</span><b id="cartTotal">ETB 0.00</b></div>
-        <button class="btn primary" id="placeOrder" type="button" disabled>Place order (2PC)</button>
+        <button class="btn primary" id="placeOrder" type="button" disabled>Place order (2PC) →</button>
       </aside>
     </div>
   </section>
@@ -435,10 +495,11 @@
       $('products').innerHTML = '<div class="empty">No products match your search.</div>';
       return;
     }
-    $('products').innerHTML = visible.map(p => {
+    $('products').innerHTML = visible.map((p, index) => {
       const qty = quantities[p.productId] || 0;
       return `
-      <article class="product ${qty > 0 ? 'selected' : ''}" data-card="${p.productId}">
+      <article class="product ${qty > 0 ? 'selected' : ''}" data-card="${p.productId}"
+               style="animation-delay:${index * 0.06}s">
         <div class="top">
           <div class="icon">${ICONS[p.productId] || '📦'}</div>
           <div>
@@ -461,7 +522,10 @@
                  data-qty="${p.productId}" aria-label="Quantity for ${p.name}">
           <button type="button" data-step="1" data-product="${p.productId}"
                   ${qty >= p.totalAvailable ? 'disabled' : ''} aria-label="Increase ${p.name}">+</button>
-          <span class="hint">${p.totalAvailable} available</span>
+          <span class="stock-note ${p.totalAvailable <= 10 ? 'low' : 'ok'}">
+            ${p.totalAvailable === 0 ? 'Out of stock'
+              : p.totalAvailable <= 10 ? 'Only ' + p.totalAvailable + ' left'
+              : p.totalAvailable + ' available'}</span>
         </div>
       </article>`;
     }).join('');
@@ -509,6 +573,8 @@
       btn.addEventListener('click', () => setQuantity(btn.dataset.remove, 0)));
     $('cartTotal').textContent = formatETB(totalCents);
     $('placeOrder').disabled = items.length === 0;
+    $('cartCount').textContent = items.reduce((sum, i) => sum + i.quantity, 0);
+    $('clearAll').disabled = items.length === 0;
   }
 
   async function loadCatalog() {
@@ -563,12 +629,18 @@
     } catch (err) {
       showMessage('Could not reach the server: ' + err.message, 'error');
     } finally {
-      button.textContent = 'Place order (2PC)';
+      button.textContent = 'Place order (2PC) →';
       renderCart();
     }
   }
 
   $('placeOrder').addEventListener('click', placeOrder);
+  $('clearAll').addEventListener('click', () => {
+    for (const id of Object.keys(quantities)) quantities[id] = 0;
+    clearMessage();
+    renderCatalog();
+    renderCart();
+  });
   $('refresh').addEventListener('click', () => { clearMessage(); loadCatalog(); loadHealth(); });
   $('search').addEventListener('input', renderCatalog);
   $('customer').addEventListener('keydown', e => {
