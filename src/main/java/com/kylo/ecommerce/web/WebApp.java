@@ -55,9 +55,14 @@ public class WebApp {
 
     private final OrderCoordinator coordinator;
     private final Map<String, String> warehouses;
+    private final List<WarehouseTransport> endpoints;
+    private final List<String> warehouseIds;
 
-    public WebApp(OrderCoordinator coordinator) throws IOException {
+    public WebApp(OrderCoordinator coordinator, List<WarehouseTransport> endpoints,
+                  List<String> warehouseIds) throws IOException {
         this.coordinator = coordinator;
+        this.endpoints = endpoints;
+        this.warehouseIds = warehouseIds;
         this.warehouses = coordinator.discoverWarehouses();
     }
 
@@ -90,12 +95,14 @@ public class WebApp {
                     + (inProcess ? " in-process" : " on port " + (9101 + i)));
         }
 
-        WebApp app = new WebApp(new OrderCoordinator(endpoints));
+        WebApp app = new WebApp(new OrderCoordinator(endpoints), endpoints,
+                List.of(warehouseIds));
         HttpServer http = HttpServer.create(new InetSocketAddress(port), 0);
         http.createContext("/", app::handlePage);
         http.createContext("/api/warehouses", app::handleWarehouses);
         http.createContext("/api/catalog", app::handleCatalog);
         http.createContext("/api/orders", app::handleOrder);
+        http.createContext("/api/health", app::handleHealth);
         http.setExecutor(Executors.newCachedThreadPool());
         http.start();
         System.out.println("Web UI running at http://localhost:" + port);
@@ -130,6 +137,43 @@ public class WebApp {
             first = false;
             json.append("{\"id\":\"").append(escape(entry.getKey()))
                     .append("\",\"location\":\"").append(escape(entry.getValue()))
+                    .append("\"}");
+        }
+        send(exchange, 200, "application/json", json.append(']').toString());
+    }
+
+    /**
+     * Pings every warehouse server so each one can be checked on its own:
+     * [{"id":"WH-ADD","location":"Addis Ababa","endpoint":"localhost:9101",
+     *   "status":"online","responseMs":2}, ...]
+     */
+    private void handleHealth(HttpExchange exchange) throws IOException {
+        StringBuilder json = new StringBuilder("[");
+        for (int i = 0; i < endpoints.size(); i++) {
+            WarehouseTransport endpoint = endpoints.get(i);
+            String warehouseId = warehouseIds.get(i);
+            if (i > 0) {
+                json.append(',');
+            }
+            long start = System.nanoTime();
+            String status;
+            String detail;
+            try {
+                detail = endpoint.ping();
+                status = "online";
+            } catch (IOException e) {
+                status = "offline";
+                detail = e.getMessage();
+            }
+            long responseMs = (System.nanoTime() - start) / 1_000_000;
+            json.append("{\"id\":\"").append(escape(warehouseId))
+                    .append("\",\"location\":\"")
+                    .append(escape(warehouses.getOrDefault(warehouseId,
+                            SeedData.locationOf(warehouseId))))
+                    .append("\",\"endpoint\":\"").append(escape(endpoint.endpoint()))
+                    .append("\",\"status\":\"").append(status)
+                    .append("\",\"responseMs\":").append(responseMs)
+                    .append(",\"detail\":\"").append(escape(detail))
                     .append("\"}");
         }
         send(exchange, 200, "application/json", json.append(']').toString());
