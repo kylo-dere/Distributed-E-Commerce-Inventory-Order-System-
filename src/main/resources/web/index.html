@@ -208,8 +208,15 @@
   }
   .cart input[type="text"]:focus { outline: 2px solid rgba(7, 137, 48, .35); border-color: var(--green); }
   .cart-lines { border-top: 1px dashed var(--border); padding-top: 12px; margin-bottom: 12px; }
-  .cart-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 5px 0; }
+  .cart-line { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 5px 0; }
   .cart-line .qty { color: var(--muted); }
+  .cart-line strong { margin-left: auto; white-space: nowrap; }
+  .cart-remove {
+    flex: none; width: 26px; height: 26px; border-radius: 8px; cursor: pointer;
+    border: 1px solid #f3c2c4; background: #fdecec; color: #a11218;
+    font-size: 14px; font-weight: 800; line-height: 1;
+  }
+  .cart-remove:hover { background: var(--red); color: #fff; border-color: var(--red); }
   .cart-empty { color: var(--muted); font-size: 14px; text-align: center; padding: 10px 0; }
   .cart-total {
     display: flex; justify-content: space-between; align-items: baseline;
@@ -494,7 +501,12 @@
             <span>${ICONS[i.product.productId] || '📦'} ${i.product.name}
               <span class="qty">× ${i.quantity}</span></span>
             <strong>${formatETB(i.product.priceCents * i.quantity)}</strong>
+            <button type="button" class="cart-remove" data-remove="${i.product.productId}"
+                    title="Remove ${i.product.name} from order"
+                    aria-label="Remove ${i.product.name} from order">✕</button>
           </div>`).join('');
+    document.querySelectorAll('[data-remove]').forEach(btn =>
+      btn.addEventListener('click', () => setQuantity(btn.dataset.remove, 0)));
     $('cartTotal').textContent = formatETB(totalCents);
     $('placeOrder').disabled = items.length === 0;
   }
